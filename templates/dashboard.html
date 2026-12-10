@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TaskFlow Pro Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            transition: 0.3s;
+        }
+
+        body.dark {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        .header {
+            background: linear-gradient(120deg, #1e3a8a, #7c3aed);
+            color: white;
+            padding: 22px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 {
+            margin: 0;
+        }
+
+        .header p {
+            margin-bottom: 0;
+            color: #dbeafe;
+        }
+
+        .header-links {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .header-links a,
+        .theme-btn {
+            color: white;
+            background: rgba(255,255,255,0.2);
+            padding: 11px 15px;
+            border-radius: 9px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+
+        .dark .stat-card,
+        .dark .task-section,
+        .dark .task {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+
+        .stat-card h3 {
+            color: #64748b;
+            font-size: 15px;
+        }
+
+        .dark .stat-card h3 {
+            color: #cbd5e1;
+        }
+
+        .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #6366f1;
+        }
+
+        .task-section {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            margin-top: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+
+        .task-form,
+        .filter-form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        input,
+        select {
+            flex: 1;
+            min-width: 140px;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 14px;
+            background: white;
+            color: #1e293b;
+        }
+
+        button {
+            border: none;
+            padding: 13px 18px;
+            border-radius: 9px;
+            background: #4f46e5;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .task {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            padding: 17px;
+            margin-top: 13px;
+            border-radius: 10px;
+            border-left: 4px solid #6366f1;
+        }
+
+        .task-info {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            overflow-wrap: anywhere;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: #94a3b8;
+        }
+
+        .priority {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 20px;
+            width: fit-content;
+        }
+
+        .High {
+            color: #b91c1c;
+            background: #fee2e2;
+        }
+
+        .Medium {
+            color: #a16207;
+            background: #fef3c7;
+        }
+
+        .Low {
+            color: #047857;
+            background: #d1fae5;
+        }
+
+        .due-date {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .dark .due-date {
+            color: #cbd5e1;
+        }
+
+        .overdue {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .actions a {
+            color: white;
+            text-decoration: none;
+            padding: 9px 12px;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+        .complete-btn {
+            background: #059669;
+        }
+
+        .edit-btn {
+            background: #2563eb;
+        }
+
+        .delete-btn {
+            background: #dc2626;
+        }
+
+        .progress-box {
+            margin-top: 25px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 13px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #06b6d4, #7c3aed);
+            border-radius: 20px;
+            transition: width 0.4s;
+        }
+
+        .flash-message {
+            background: #dcfce7;
+            color: #166534;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
+        .dark input,
+        .dark select {
+            background: #334155;
+            color: white;
+            border-color: #475569;
+        }
+
+        .dark .progress-track {
+            background: #334155;
+        }
+
+        @media (max-width: 550px) {
+            .header {
+                padding: 20px;
+            }
+
+            .task-section {
+                padding: 17px;
+            }
+
+            .actions {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+
+        <div>
+            <h1>📋 TaskFlow Pro</h1>
+            <p>Your Smart Personal Task Manager</p>
+        </div>
+
+        <div class="header-links">
+            <a href="/profile">👤 Profile</a>
+            <button class="theme-btn" onclick="toggleTheme()">
+                🌙 Dark Mode
+            </button>
+            <a href="/logout">Logout ↗</a>
+        </div>
+
+    </div>
+
+    <div class="container">
+
+        <h2>Hello, {{ username }}! 👋</h2>
+        <p>Let's make today productive.</p>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="flash-message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% if overdue > 0 %}
+            <div class="flash-message"
+                 style="background:#fee2e2;color:#991b1b;">
+                ⚠️ You have {{ overdue }} overdue task(s). Please check them!
+            </div>
+        {% endif %}
+
+        <div class="stats">
+
+            <div class="stat-card">
+                <h3>📋 Total Tasks</h3>
+                <div class="number">{{ total }}</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>✅ Completed</h3>
+                <div class="number">{{ completed }}</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>⏳ Pending</h3>
+                <div class="number">{{ pending }}</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>⚠️ Overdue</h3>
+                <div class="number">{{ overdue }}</div>
+            </div>
+
+        </div>
+
+        <div class="task-section">
+
+            <h2>📊 Your Progress</h2>
+
+            <strong>{{ progress }}% Completed</strong>
+
+            <div class="progress-track">
+                <div class="progress-fill"
+                     style="width: {{ progress }}%;">
+                </div>
+            </div>
+
+        </div>
+
+        <div class="task-section">
+
+            <h2>➕ Add New Task</h2>
+
+            <form class="task-form"
+                  action="/add_task"
+                  method="POST">
+
+                <input
+                    type="text"
+                    name="task"
+                    placeholder="Enter your task"
+                    required
+                >
+
+                <select name="priority">
+                    <option value="High">🔴 High</option>
+                    <option value="Medium" selected>🟡 Medium</option>
+                    <option value="Low">🟢 Low</option>
+                </select>
+
+                <input
+                    type="date"
+                    name="due_date"
+                    min="{{ today }}"
+                    title="Select due date"
+                >
+
+                <button type="submit">Add Task +</button>
+
+            </form>
+
+        </div>
+
+        <div class="task-section">
+
+            <h2>🔍 Search & Filter Tasks</h2>
+
+            <form class="filter-form"
+                  action="/dashboard"
+                  method="GET">
+
+                <input
+                    type="text"
+                    name="search"
+                    placeholder="Search task name..."
+                    value="{{ search }}"
+                >
+
+                <select name="priority">
+                    <option value="">All Priorities</option>
+
+                    <option value="High"
+                        {% if selected_priority == 'High' %}selected{% endif %}>
+                        High
+                    </option>
+
+                    <option value="Medium"
+                        {% if selected_priority == 'Medium' %}selected{% endif %}>
+                        Medium
+                    </option>
+
+                    <option value="Low"
+                        {% if selected_priority == 'Low' %}selected{% endif %}>
+                        Low
+                    </option>
+                </select>
+
+                <select name="status">
+                    <option value="">All Tasks</option>
+
+                    <option value="pending"
+                        {% if selected_status == 'pending' %}selected{% endif %}>
+                        Pending
+                    </option>
+
+                    <option value="completed"
+                        {% if selected_status == 'completed' %}selected{% endif %}>
+                        Completed
+                    </option>
+                </select>
+
+                <button type="submit">Search</button>
+
+                <a href="/dashboard"
+                   style="padding:13px;color:#4f46e5;text-decoration:none;">
+                    Reset
+                </a>
+
+            </form>
+
+        </div>
+
+        <div class="task-section">
+
+            <h2>📝 My Tasks</h2>
+
+            {% for task in tasks %}
+
+                <div class="task">
+
+                    <div class="task-info">
+
+                        <span class="{% if task['completed'] %}completed{% endif %}">
+                            {{ task['task'] }}
+                        </span>
+
+                        <span class="priority {{ task['priority'] or 'Medium' }}">
+                            {{ task['priority'] or 'Medium' }} Priority
+                        </span>
+
+                        {% if task['due_date'] %}
+
+                            <span class="due-date
+                                {% if task['due_date'] < today and not task['completed'] %}overdue{% endif %}">
+
+                                📅 Due: {{ task['due_date'] }}
+
+                                {% if task['due_date'] < today and not task['completed'] %}
+                                    - OVERDUE!
+                                {% endif %}
+
+                            </span>
+
+                        {% else %}
+
+                            <span class="due-date">
+                                No deadline set
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="actions">
+
+                        <a class="edit-btn"
+                           href="/edit_task/{{ task['id'] }}">
+                            ✏️ Edit
+                        </a>
+
+                        {% if not task['completed'] %}
+
+                            <a class="complete-btn"
+                               href="/complete_task/{{ task['id'] }}">
+                                ✓ Complete
+                            </a>
+
+                        {% endif %}
+
+                        <a class="delete-btn"
+                           href="/delete_task/{{ task['id'] }}"
+                           onclick="return confirm('Are you sure you want to delete this task?');">
+                            🗑 Delete
+                        </a>
+
+                    </div>
+
+                </div>
+
+            {% else %}
+
+                <div class="empty">
+                    <h3>No Tasks Found!</h3>
+                    <p>Add a new task or change your search filters.</p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <script>
+        function toggleTheme() {
+            document.body.classList.toggle("dark");
+
+            const isDark = document.body.classList.contains("dark");
+
+            localStorage.setItem("taskflowTheme", isDark ? "dark" : "light");
+
+            document.querySelector(".theme-btn").textContent =
+                isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+        }
+
+        window.onload = function() {
+            const savedTheme = localStorage.getItem("taskflowTheme");
+
+            if (savedTheme === "dark") {
+                document.body.classList.add("dark");
+                document.querySelector(".theme-btn").textContent =
+                    "☀️ Light Mode";
+            }
+        };
+    </script>
+
+</body>
+</html>
