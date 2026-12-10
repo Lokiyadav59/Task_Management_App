@@ -1,14 +1,23 @@
-from flask import Flask, render_template, request, redirect, session, flash
+import os
 import sqlite3
 from datetime import date
+
+from flask import Flask, render_template, request, redirect, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = "taskflow_secret_key_123"
+
+app.secret_key = os.environ.get(
+    "SECRET_KEY",
+    "taskflow_secret_key_123"
+)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE = os.path.join(BASE_DIR, "users.db")
 
 
 def get_db():
-    conn = sqlite3.connect("users.db", timeout=10)
+    conn = sqlite3.connect(DATABASE, timeout=10)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -34,11 +43,7 @@ def create_table():
         )
     """)
 
-    # Existing database columns check
-    columns = conn.execute(
-        "PRAGMA table_info(tasks)"
-    ).fetchall()
-
+    columns = conn.execute("PRAGMA table_info(tasks)").fetchall()
     column_names = [column["name"] for column in columns]
 
     if "priority" not in column_names:
@@ -64,15 +69,12 @@ def home():
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
-
     if request.method == 'POST':
-
         username = request.form['username']
         email = request.form['email']
         password = request.form['password']
 
         hashed_password = generate_password_hash(password)
-
         conn = get_db()
 
         try:
@@ -96,23 +98,18 @@ def register():
 
 @app.route('/login', methods=['POST'])
 def login():
-
     email = request.form['email']
     password = request.form['password']
 
     conn = get_db()
-
     user = conn.execute("""
         SELECT * FROM users WHERE email = ?
     """, (email,)).fetchone()
-
     conn.close()
 
     if user and check_password_hash(user['password'], password):
-
         session['user_id'] = user['id']
         session['username'] = user['username']
-
         return redirect('/dashboard')
 
     flash("Invalid email or password")
@@ -121,7 +118,6 @@ def login():
 
 @app.route('/dashboard')
 def dashboard():
-
     if 'user_id' not in session:
         return redirect('/')
 
@@ -131,11 +127,7 @@ def dashboard():
 
     conn = get_db()
 
-    query = """
-        SELECT * FROM tasks
-        WHERE user_id = ?
-    """
-
+    query = "SELECT * FROM tasks WHERE user_id = ?"
     params = [session['user_id']]
 
     if search:
@@ -148,7 +140,6 @@ def dashboard():
 
     if status == 'completed':
         query += " AND completed = 1"
-
     elif status == 'pending':
         query += " AND completed = 0"
 
@@ -157,8 +148,7 @@ def dashboard():
     tasks = conn.execute(query, params).fetchall()
 
     all_tasks = conn.execute("""
-        SELECT * FROM tasks
-        WHERE user_id = ?
+        SELECT * FROM tasks WHERE user_id = ?
     """, (session['user_id'],)).fetchall()
 
     conn.close()
@@ -166,7 +156,6 @@ def dashboard():
     total = len(all_tasks)
     completed = sum(1 for task in all_tasks if task['completed'])
     pending = total - completed
-
     progress = round((completed / total) * 100) if total else 0
 
     today = date.today().isoformat()
@@ -196,7 +185,6 @@ def dashboard():
 
 @app.route('/add_task', methods=['POST'])
 def add_task():
-
     if 'user_id' not in session:
         return redirect('/')
 
@@ -208,7 +196,6 @@ def add_task():
         priority = 'Medium'
 
     if task:
-
         conn = get_db()
 
         conn.execute("""
@@ -223,7 +210,6 @@ def add_task():
 
         conn.commit()
         conn.close()
-
         flash("Task added successfully!")
 
     return redirect('/dashboard')
@@ -231,7 +217,6 @@ def add_task():
 
 @app.route('/edit_task/<int:task_id>', methods=['GET', 'POST'])
 def edit_task(task_id):
-
     if 'user_id' not in session:
         return redirect('/')
 
@@ -247,7 +232,6 @@ def edit_task(task_id):
         return redirect('/dashboard')
 
     if request.method == 'POST':
-
         new_task = request.form.get('task', '').strip()
         new_priority = request.form.get('priority', 'Medium')
         due_date = request.form.get('due_date', '').strip()
@@ -256,7 +240,6 @@ def edit_task(task_id):
             new_priority = 'Medium'
 
         if new_task:
-
             conn.execute("""
                 UPDATE tasks
                 SET task = ?, priority = ?, due_date = ?
@@ -278,13 +261,11 @@ def edit_task(task_id):
         flash("Task cannot be empty!")
 
     conn.close()
-
     return render_template('edit_task.html', task=task)
 
 
 @app.route('/complete_task/<int:task_id>')
 def complete_task(task_id):
-
     if 'user_id' not in session:
         return redirect('/')
 
@@ -304,7 +285,6 @@ def complete_task(task_id):
 
 @app.route('/delete_task/<int:task_id>')
 def delete_task(task_id):
-
     if 'user_id' not in session:
         return redirect('/')
 
@@ -324,19 +304,16 @@ def delete_task(task_id):
 
 @app.route('/profile', methods=['GET', 'POST'])
 def profile():
-
     if 'user_id' not in session:
         return redirect('/')
 
     conn = get_db()
 
     if request.method == 'POST':
-
         username = request.form.get('username', '').strip()
         email = request.form.get('email', '').strip()
 
         if username and email:
-
             try:
                 conn.execute("""
                     UPDATE users
@@ -345,7 +322,6 @@ def profile():
                 """, (username, email, session['user_id']))
 
                 conn.commit()
-
                 session['username'] = username
 
                 flash("Profile updated successfully!")
@@ -360,24 +336,24 @@ def profile():
     """, (session['user_id'],)).fetchone()
 
     conn.close()
-
     return render_template('profile.html', user=user)
 
 
 @app.route('/logout')
 def logout():
-
     session.clear()
     return redirect('/')
 
 
-if __name__ == '__main__':
+# Create database tables when the application starts
+create_table()
 
-    create_table()
+
+if __name__ == '__main__':
+    port = int(os.environ.get("PORT", 5001))
 
     app.run(
-        host='127.0.0.1',
-        port=5001,
-        debug=False,
-        threaded=True
+        host='0.0.0.0',
+        port=port,
+        debug=False
     )
